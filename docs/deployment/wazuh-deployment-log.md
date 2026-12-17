@@ -96,3 +96,7 @@ Manual install (no unattended setup).
 | Ubuntu Pro / snaps | Skipped / none |
 
 **Verified from the host (2026-11-12):** ICMP to 192.168.60.10 replies in 1–2 ms; TCP 22 open; installer ISO detached (`emptydrive`).
+
+### Housekeeping — installer ISO removed (2026-12-17)
+
+`ubuntu-24.04.5-live-server-amd64.iso` (3.8 GB) was deleted from `D:\SOCForge-VMs\ISO\` and unregistered from VirtualBox (`VBoxManage closemedium dvd`) to free space. No VM referenced it. To rebuild, re-download from https://releases.ubuntu.com/24.04/ and verify against SHA256 `97f3d7ffb032c3eb3b23d2c8be9cc76e60c2c1f2c0146ba5ba9fe01cafae0fd8`.
