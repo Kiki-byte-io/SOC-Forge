@@ -5,6 +5,7 @@ Short records of significant design decisions: **what** was decided, **why**, an
 | ID | Date | Status |
 |---|---|---|
 | D-001 – D-011 | 2026-11-11 | Accepted |
+| D-012 | 2026-12-17 | Accepted |
 
 ---
 
@@ -57,3 +58,9 @@ Short records of significant design decisions: **what** was decided, **why**, an
 ### D-011 — Graphify deferred to ~Phase 4
 - **Decision:** Keep Graphify uncommitted, with its hooks disabled, until the repository contains substantial rules, tests and scripts.
 - **Why:** The repository is too small to benefit, and the current install is incomplete and needs repair and review first.
+
+### D-012 — Wazuh vulnerability detection disabled
+- **Decision:** set `<vulnerability-detection><enabled>no</enabled>` in the manager's `ossec.conf` (backup kept, snapshot taken first).
+- **Why:** the module is on by default and downloads a large vulnerability feed (~10 GB on disk, refreshed every 60 min). SOCForge's scenarios are log-based behaviour detections, so it adds cost with no research value, on a host where CPU, RAM and disk are the constraint.
+- **Rejected:** leaving it enabled (resource cost); deleting `/var/ossec/queue/vd` by hand (risk of breaking the manager; to be revisited only with documented guidance).
+- **Evidence:** measured install footprint and the config change are recorded in `docs/deployment/wazuh-deployment-log.md`.

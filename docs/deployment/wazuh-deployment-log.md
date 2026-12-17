@@ -9,8 +9,8 @@ Running record of every change made to build the Wazuh VM, so the lab can be reb
 | 3 | 2026-11-12 | Create `socf-wazuh` VM | ✅ Done |
 | 4 | 2026-11-12 | Install Ubuntu Server | ✅ Done |
 | 4b | 2026-11-20 | Snapshot `01-ubuntu-clean-updated` (VM powered off) | ✅ Done |
-| 5 | — | Install Wazuh all-in-one | ⏳ Next |
-| 6 | — | Health check + dashboard access | — |
+| 5 | 2026-11-20 | Install Wazuh 4.14 all-in-one (`wazuh-install.sh -a`) | ✅ Done |
+| 6 | 2026-12-17 | Health check (CLI) ✅ · dashboard login ⏳ | 🔄 In progress |
 | 7 | — | Snapshot | — |
 
 ---
@@ -100,3 +100,37 @@ Manual install (no unattended setup).
 ### Housekeeping — installer ISO removed (2026-12-17)
 
 `ubuntu-24.04.5-live-server-amd64.iso` (3.8 GB) was deleted from `D:\SOCForge-VMs\ISO\` and unregistered from VirtualBox (`VBoxManage closemedium dvd`) to free space. No VM referenced it. To rebuild, re-download from https://releases.ubuntu.com/24.04/ and verify against SHA256 `97f3d7ffb032c3eb3b23d2c8be9cc76e60c2c1f2c0146ba5ba9fe01cafae0fd8`.
+
+## Step 5 — Wazuh 4.14 all-in-one install (2026-11-20)
+
+Installed with the official installer from `https://packages.wazuh.com/4.14/wazuh-install.sh`, run as `sudo bash ./wazuh-install.sh -a` on `socf-wazuh`. The generated admin credentials were stored privately and are **not** in this repository.
+
+**Incident:** shortly after the install finished, the VM froze with Windows error 1455 (host out of commit memory at 8 GiB RAM, with desktop apps open). The VM was powered off and its RAM reduced to **6 GiB** (`VBoxManage modifyvm socf-wazuh --memory 6144`). With 6 GiB the VM idles at ~2.5 GiB used and ~3.3 GiB available.
+
+## Step 6 — Health check (2026-12-17)
+
+| Check | Result |
+|---|---|
+| `wazuh-manager`, `wazuh-indexer`, `wazuh-dashboard`, `filebeat` | all `active` |
+| Listening ports (VM) | 1514, 443 on all interfaces; 9200 on 127.0.0.1 only |
+| Ports reachable from host | 22, 443, 1514, 1515, 55000 open; 9200 not reachable (expected: loopback only) |
+| Manager log after restart | indexer-connector warnings ("initialization failed, retrying") turned into "initialized successfully" once the indexer finished starting |
+
+### Finding: default install footprint ≈ 23 GB
+
+`/` showed 23 GB used of 49 GB. Breakdown (`du`): `/var/ossec` 12 GB (`queue/vd` 9.9 GB, `queue/vd_updater` 0.7 GB), `/usr` 4.5 GB, `/var/cache` 1.8 GB, plus a 4 GB swap file. Alert data was negligible (`/var/lib/wazuh-indexer` 3.4 MB). `queue/vd` belongs to Wazuh's **vulnerability detection** module, which was enabled by default (`feed-update-interval` 60m).
+
+### Change: vulnerability detection disabled
+
+SOCForge detects behaviour in logs, not vulnerable software, so the module was disabled to save CPU, RAM and disk.
+
+- Snapshot `02-wazuh-installed-before-vd-off` taken first (VM powered off).
+- Backup: `/var/ossec/etc/ossec.conf.bak-20261217`.
+- Edit: in the `<vulnerability-detection>` block, `<enabled>yes</enabled>` → `<enabled>no</enabled>`; manager restarted and verified `active`.
+- **Rollback:** `sudo cp -p /var/ossec/etc/ossec.conf.bak-20261217 /var/ossec/etc/ossec.conf && sudo systemctl restart wazuh-manager`, or revert the snapshot.
+- Open item: the existing ~10 GB under `queue/vd` is not removed by disabling the module. Do not delete it manually until the official documentation confirms a safe method.
+
+### Operational notes
+
+- GRUB menu appears (25 s timeout) after an unclean shutdown; it clears after a full boot and a clean `sudo shutdown now`.
+- Boot is slow on this host (Windows hypervisor layer active, laptop on battery); expected, not a fault.
